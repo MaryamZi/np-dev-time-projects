@@ -1,6 +1,22 @@
 import ballerina/http;
 import ballerina/io;
 import ballerina/ai;
+import ballerinax/googleapis.gmail as gmail;
+import ballerinax/mysql;
+import ballerina/sql;
+
+// Configurable variables for Gmail
+configurable string gmailClientId = ?;
+configurable string gmailClientSecret = ?;
+configurable string gmailRefreshToken = ?;
+configurable string supportEmail = ?;
+
+// Configurable variables for MySQL
+configurable string dbHost = ?;
+configurable int dbPort = ?;
+configurable string dbName = ?;
+configurable string dbUsername = ?;
+configurable string dbPassword = ?;
 
 // Data models
 type Customer record {
@@ -47,8 +63,39 @@ type FeedbackAnalysis record {|
 http:Client coreBackendClient = check new ("http://localhost:8080"); // Core backend URL
 http:Client promotionsServiceClient = check new ("http://localhost:8081"); // Promotions service URL
 
+// Gmail client for sending feedback notifications
+gmail:Client gmailClient = check new ({
+    auth: {
+        clientId: gmailClientId,
+        clientSecret: gmailClientSecret,
+        refreshToken: gmailRefreshToken
+    }
+});
+
+// MySQL client for database operations
+mysql:Client dbClient = check new (dbHost, dbUsername, dbPassword, dbName, dbPort);
+
 // AI model provider for natural expressions
 final ai:ModelProvider model = check ai:getDefaultModelProvider();
+
+// Initialize database
+function initDatabase() returns error? {
+    sql:ParameterizedQuery createTableQuery = `
+        CREATE TABLE IF NOT EXISTS feedback (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            order_id VARCHAR(255) NOT NULL,
+            feedback_text TEXT NOT NULL,
+            sentiment ENUM('POSITIVE', 'NEGATIVE', 'NEUTRAL') NOT NULL,
+            categories TEXT,
+            products TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `;
+    sql:ExecutionResult|error result = dbClient->execute(createTableQuery);
+    if result is error {
+        return result;
+    }
+}
 
 // HTTP service
 service / on new http:Listener(9090) {
@@ -123,7 +170,35 @@ service / on new http:Listener(9090) {
             return error("InternalServerError: Failed to analyze feedback");
         }
 
-        // Return the analysis (without sending email)
+        // Send email notification via Gmail
+        string subject = "New Customer Feedback Received";
+        string body = string `Order ID: ${feedback.orderId}
+Feedback: ${feedback.feedback}
+Sentiment: ${analysis.sentiment}
+Categories: ${analysis.categories}
+Products: ${analysis.products}`;
+
+        gmail:MessageRequest emailMessage = {
+            to: [supportEmail],
+            subject: subject,
+            bodyInText: body
+        };
+
+        gmail:Message|error emailResult = gmailClient->/users/["me"]/messages/send.post(emailMessage);
+        if emailResult is error {
+            io:println("Error sending email: ", emailResult.message());
+            // Continue, as analysis is done
+        }
+
+        // Persist feedback to database
+        sql:ParameterizedQuery insertQuery = `INSERT INTO feedback (order_id, feedback_text, sentiment, categories, products) VALUES (${feedback.orderId}, ${feedback.feedback}, ${analysis.sentiment}, ${analysis.categories}, ${analysis.products})`;
+        sql:ExecutionResult|error result = dbClient->execute(insertQuery);
+        if result is error {
+            io:println("Error persisting feedback: ", result.message());
+            // Continue, as analysis is done
+        }
+
+        // Return the analysis
         return {
             orderId: feedback.orderId,
             originalFeedback: feedback.feedback,
