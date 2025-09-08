@@ -1,5 +1,6 @@
 import ballerina/http;
 import ballerina/io;
+import ballerina/ai;
 
 // Data models
 type Customer record {
@@ -29,9 +30,25 @@ type PromotionWithProduct record {
     Product product;
 };
 
+type Feedback record {
+    string orderId;
+    string feedback;
+};
+
+type Sentiment "POSITIVE"|"NEGATIVE"|"NEUTRAL";
+
+type FeedbackAnalysis record {|
+    Sentiment sentiment;
+    string categories;
+    string products;
+|};
+
 // HTTP clients for external services
 http:Client coreBackendClient = check new ("http://localhost:8080"); // Core backend URL
 http:Client promotionsServiceClient = check new ("http://localhost:8081"); // Promotions service URL
+
+// AI model provider for natural expressions
+final ai:ModelProvider model = check ai:getDefaultModelProvider();
 
 // HTTP service
 service / on new http:Listener(9090) {
@@ -80,6 +97,40 @@ service / on new http:Listener(9090) {
 
         // Return the enriched promotions
         return enrichedPromotions.toJson();
+    }
+
+    // Feedback endpoint
+    resource function post feedback(http:Request req) returns json|error {
+        // Parse the request payload
+        json|error payload = req.getJsonPayload();
+        if payload is error {
+            return error("BadRequest: Invalid JSON payload");
+        }
+
+        Feedback|error feedback = payload.cloneWithType(Feedback);
+        if feedback is error {
+            return error("BadRequest: Invalid feedback format");
+        }
+
+        // Analyze the feedback using natural expressions
+        FeedbackAnalysis|error analysis = natural (model) {
+            Analyze this customer feedback: ${feedback.feedback}.
+            Classify the sentiment as POSITIVE, NEGATIVE, or NEUTRAL.
+            Identify relevant categories and any specific products mentioned.
+        };
+
+        if analysis is error {
+            return error("InternalServerError: Failed to analyze feedback");
+        }
+
+        // Return the analysis (without sending email)
+        return {
+            orderId: feedback.orderId,
+            originalFeedback: feedback.feedback,
+            sentiment: analysis.sentiment,
+            categories: analysis.categories,
+            products: analysis.products
+        };
     }
 }
 

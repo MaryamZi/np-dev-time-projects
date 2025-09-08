@@ -21,7 +21,7 @@ cd ..
 # Start Main Customer Experience Backend
 echo "Starting Customer Experience Backend on port 9090..."
 cd ../backend/customer-experience-backend
-bal run &
+bal run --experimental &
 MAIN_PID=$!
 cd ../..
 
