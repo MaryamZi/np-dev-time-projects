@@ -100,8 +100,17 @@ function initDatabase() returns error? {
 // HTTP service
 service / on new http:Listener(9090) {
 
+    // CORS preflight handler
+    resource function options .(http:Request req) returns http:Response {
+        http:Response response = new;
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        return response;
+    }
+
     // Promotions endpoint
-    resource function get promotions(http:Request req) returns json|error {
+    resource function get promotions(http:Request req) returns http:Response|error {
         // Extract customerId from query parameters
         string? customerId = req.getQueryParamValue("customerId");
         if customerId is () {
@@ -143,11 +152,16 @@ service / on new http:Listener(9090) {
         }
 
         // Return the enriched promotions
-        return enrichedPromotions.toJson();
+        http:Response response = new;
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        response.setPayload(enrichedPromotions.toJson());
+        return response;
     }
 
     // Feedback endpoint
-    resource function post feedback(http:Request req) returns json|error {
+    resource function post feedback(http:Request req) returns http:Response|error {
         // Parse the request payload
         json|error payload = req.getJsonPayload();
         if payload is error {
@@ -199,13 +213,18 @@ Products: ${analysis.products}`;
         }
 
         // Return the analysis
-        return {
+        http:Response response = new;
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        response.setPayload({
             orderId: feedback.orderId,
             originalFeedback: feedback.feedback,
             sentiment: analysis.sentiment,
             categories: analysis.categories,
             products: analysis.products
-        };
+        });
+        return response;
     }
 }
 

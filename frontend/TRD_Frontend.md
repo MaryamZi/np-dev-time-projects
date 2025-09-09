@@ -1,43 +1,40 @@
 # Technical Requirements Document - Frontend
 
 ## Overview
-This document specifies the technical requirements for implementing the frontend component of the Customer Experience Service. The frontend will be a single-page web application built with modern web technologies, providing a user interface to interact with the backend API.
+This document specifies the technical requirements for implementing the frontend component of the Customer Experience Service. The frontend will be a simple web application built with vanilla HTML, CSS, and JavaScript, providing a user interface to interact with the backend API.
 
 ## Architecture
 - **Type**: Client-side web application.
-- **Framework**: React.js for component-based UI.
-- **Routing**: React Router for navigation between pages.
-- **State Management**: React hooks (useState, useEffect) for local state.
-- **API Communication**: Axios for HTTP requests to the backend.
+- **Framework**: Vanilla JavaScript (no frameworks).
+- **Routing**: Simple client-side routing using hash-based navigation.
+- **State Management**: Plain JavaScript objects and DOM manipulation.
+- **API Communication**: Fetch API for HTTP requests to the backend.
 
 ## Technologies and Tools
-- **Frontend Framework**: React.js (v18+)
 - **Language**: JavaScript (ES6+)
+- **Markup**: HTML5
 - **Styling**: CSS3 with Flexbox/Grid for responsive design.
-- **Build Tool**: Create React App or Vite for development and build.
-- **Package Manager**: npm or yarn.
+- **Build Tool**: None required - direct file serving.
+- **Package Manager**: None required.
 - **Deployment**: Static hosting (e.g., Netlify, Vercel) or served via backend.
 - **Version Control**: Git.
 
 ## Component Structure
-- **App.js**: Main component with routing.
-- **PromotionsPage.js**: Component for fetching and displaying promotions.
-  - Sub-components: PromotionCard.js for individual promotion display.
-- **FeedbackPage.js**: Component for feedback form.
-- **Header.js**: Navigation header.
-- **Footer.js**: Footer with branding.
+- **index.html**: Main HTML file with navigation and content areas.
+- **styles.css**: Main stylesheet for layout and design.
+- **app.js**: Main JavaScript file handling routing, API calls, and DOM manipulation.
+- **promotions.js**: Module for promotions page functionality.
 
 ## API Integration
-- **Base URL**: Configurable (e.g., environment variable) pointing to backend.
+- **Base URL**: Configurable variable pointing to backend.
 - **Endpoints**:
   - GET `/promotions?customerId={id}`
-  - POST `/feedback` with JSON payload.
 - **Error Handling**: Display user-friendly error messages based on HTTP status codes.
 
 ## UI/UX Design
 - **Design System**: Simple, clean design with company branding (colors, fonts).
 - **Responsive Breakpoints**: Mobile (<768px), Tablet (768-1024px), Desktop (>1024px).
-- **Accessibility**: ARIA labels, keyboard navigation, high contrast.
+- **Accessibility**: Proper semantic HTML, ARIA labels, keyboard navigation, high contrast.
 
 ## Security
 - Client-side input validation.
@@ -45,21 +42,21 @@ This document specifies the technical requirements for implementing the frontend
 - No client-side storage of sensitive data.
 
 ## Performance
-- Lazy loading for components if needed.
-- Optimize images and assets.
-- Bundle size under 500KB.
+- Minimal JavaScript for fast loading.
+- Efficient DOM manipulation.
+- Small file sizes for quick downloads.
 
 ## Testing
-- Unit tests with Jest for components.
-- E2E tests with Cypress for user flows.
+- Manual testing for functionality.
 - Cross-browser testing (Chrome, Firefox, Safari).
+- Basic validation of API responses.
 
 ## Deployment and Monitoring
-- CI/CD with GitHub Actions for automated builds.
-- Analytics (e.g., Google Analytics) for user interactions.
-- Error tracking with Sentry.
+- Manual deployment to static hosting.
+- Basic error logging to console.
+- Simple analytics if needed.
 
 ## Assumptions
 - Backend API is CORS-enabled.
 - Modern browsers support (ES6+).
-- No server-side rendering required for this demo.
+- No complex state management required for this demo.
